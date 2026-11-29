@@ -433,6 +433,11 @@ def draw_menu(screen: np.array, pen=None, hold=None):
     draw_buttons(screen, menu_buttons, pen, hold)
 
 
+def draw_hint(screen: np.array, y: float):
+    # Tip for the digits reader (Sofia): touching digits are read as one
+    draw_text_centered(screen, "Leave a gap between digits", (width / 2, y), 12, muted)
+
+
 def draw_calculator(screen: np.array, canvas: np.array, read_text: str, result_text: str, pen=None, hold=None):
     draw_header(screen, "Calculator")
     draw_boxes(screen, calculator_boxes, {"num1": "number", "op": "operator", "num2": "number"})
@@ -444,6 +449,8 @@ def draw_calculator(screen: np.array, canvas: np.array, read_text: str, result_t
         draw_panel(screen, rect, panel, 0.85, 35)
         draw_border(screen, rect, amber, 35, 1)
         draw_text_centered(screen, text, (width / 2, 347), 30, amber, "title")
+    else:
+        draw_hint(screen, 347)
     draw_buttons(screen, calculator_buttons, pen, hold)
 
 
@@ -477,6 +484,8 @@ def draw_mental_math(screen: np.array, canvas: np.array, problem_text: str, time
     draw_strokes(screen, canvas)
     if feedback:
         draw_chip(screen, feedback, (width / 2, 362), green if feedback.startswith("Correct") else red)
+    else:
+        draw_hint(screen, 362)
     draw_buttons(screen, mental_math_buttons, pen, hold)
 
 
@@ -496,6 +505,8 @@ def draw_versus(screen: np.array, canvas: np.array, problem_text: str, points: l
     draw_strokes(screen, canvas, player2, versus_boxes["answer2"])
     if feedback:
         draw_chip(screen, feedback, (width / 2, 362), accent)
+    else:
+        draw_hint(screen, 362)
     draw_buttons(screen, versus_buttons, pen, hold)
 
 

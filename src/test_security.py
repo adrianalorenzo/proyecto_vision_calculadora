@@ -15,6 +15,9 @@ cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, ui.width)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, ui.height)
 
+cv2.namedWindow("Test security", cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)   # resizable, fits the screen
+cv2.resizeWindow("Test security", 960, 720)
+
 state = security.new_decoder_state()
 prev_time = time.time()
 fps = 0.0
@@ -26,7 +29,8 @@ while True:
         break
 
     cards = security.detect_cards(frame, templates)
-    symbol = cards[0][0] if cards else None          # only the biggest card counts
+    known = [s for s, corners in cards if s is not None]   # the biggest known card counts (the iPad border has no symbol)
+    symbol = known[0] if known else None
     state = security.update_decoder(state, symbol)
 
     # Show the symbol score of the biggest card (useful to tune match_threshold)

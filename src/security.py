@@ -49,15 +49,29 @@ def find_card_corners(frame: np.array) -> list:
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     gray = cv2.GaussianBlur(gray, (5, 5), 0)
     _, binary = cv2.threshold(gray, card_threshold, 255, cv2.THRESH_BINARY_INV)
-    contours, _ = cv2.findContours(binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    # RETR_CCOMP: outer borders of ALL dark regions, also the ones inside another one (card on an iPad screen)
+    contours, hierarchy = cv2.findContours(binary, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
 
-    cards = []
-    for contour in contours:
+    quads = []
+    for i, contour in enumerate(contours):
+        if hierarchy[0][i][3] != -1:          # this contour is a hole (inside border of a frame): skip
+            continue
         area = cv2.contourArea(contour)
         if area < min_card_area:
             continue
         approx = cv2.approxPolyDP(contour, 0.03 * cv2.arcLength(contour, True), True)
         if len(approx) == 4 and cv2.isContourConvex(approx):
+            quads.append((area, approx))
+
+    # A quadrilateral with a smaller one inside is not a card (e.g. the black border of the iPad)
+    cards = []
+    for area, approx in quads:
+        has_inside = False
+        for other_area, other in quads:
+            center = other.reshape(4, 2).mean(axis=0)
+            if other_area < area and cv2.pointPolygonTest(approx, (float(center[0]), float(center[1])), False) > 0:
+                has_inside = True
+        if not has_inside:
             cards.append((area, order_corners(approx)))
 
     cards.sort(key=lambda c: c[0], reverse=True)     # biggest card first
