@@ -1,4 +1,4 @@
-# Synthesizes all the sound effects and the 8-bit background music of AirMath with numpy.
+# Synthesizes all the sound effects and the 8-bit background music (menu, Mental Math, Versus) of AirMath with numpy.
 # Run it once from this folder: python make_sounds.py
 import numpy as np
 import wave, os
@@ -92,4 +92,48 @@ for b, (root, ch) in enumerate(prog):
         mix_at(music, 0.07 * env(noise(0.03, b * 4 + k), 0.001, decay=0.01), t0 + k * beat + beat / 2)
 music = lowpass(music, 3)
 save("music", music, 0.5)
+
+# --- game sounds: start of a game, last seconds of Mental Math, point of player 2, empty box ---
+st = np.zeros(int(sr * 0.9))
+for i, n in enumerate([67, 67, 67]): mix_at(st, env(square(note(n), 0.1, 0.25), 0.003, 0.04), 0.2 * i)
+mix_at(st, env(square(note(79), 0.3, 0.25) + tri(note(79), 0.3), 0.003, 0.1), 0.6)
+save("start", lowpass(st, 5), 0.6)
+save("tick", env(sine(1200, 0.06) + 0.5 * square(600, 0.06), 0.001, decay=0.015), 0.45)
+p2 = np.zeros(int(sr * 0.7))
+for i, n in enumerate([76, 79, 83, 88]): mix_at(p2, env(square(note(n), 0.09, 0.5) + tri(note(n), 0.09), 0.003, 0.03), 0.06 * i)
+mix_at(p2, bell(91, 0.4) * 0.5, 0.26)
+save("point2", lowpass(p2, 4), 0.65)
+save("empty", lowpass(env(square(note(45), 0.12, 0.5), 0.003, 0.05), 12), 0.4)
+
+# --- game music: same idea as the menu loop, faster ---
+def game_loop(bpm, prog, lead):
+    beat = 60 / bpm; bar = 4 * beat; s16 = beat / 4
+    m = np.zeros(int(sr * bar * len(prog)))
+    for b, (root, ch) in enumerate(prog):
+        t0 = b * bar
+        for k in range(16):  # bass sixteenths (driving)
+            n = root - 12 + (12 if k % 4 == 2 else 0)
+            mix_at(m, 0.45 * env(tri(note(n), s16 * 0.8), 0.003, 0.02), t0 + k * s16)
+        for k in range(8):   # chord stabs on the eighths (soft square)
+            n = ch[k % 3] + 12
+            mix_at(m, 0.12 * lowpass(env(square(note(n), s16, 0.25), 0.002, 0.02, decay=0.05), 8), t0 + k * beat / 2)
+        for k, n in enumerate(lead[b % len(lead)]):   # lead melody, one note per beat
+            if n:
+                mix_at(m, 0.2 * lowpass(env(square(note(n), beat * 0.85, 0.5) + tri(note(n), beat * 0.85), 0.004, 0.05), 6), t0 + k * beat)
+        for k in range(4):   # kick on every beat, snare on 2 and 4, hats on the eighths
+            kt = t_(0.12); kick = np.sin(2 * np.pi * (50 + 90 * np.exp(-kt * 30)) * kt) * np.exp(-kt * 25)
+            mix_at(m, 0.55 * kick, t0 + k * beat)
+            if k % 2 == 1: mix_at(m, 0.18 * env(noise(0.12, 100 + b * 4 + k), 0.001, decay=0.04), t0 + k * beat)
+            mix_at(m, 0.06 * env(noise(0.03, 200 + b * 4 + k), 0.001, decay=0.01), t0 + k * beat + beat / 2)
+    return lowpass(m, 3)
+
+# Mental Math: tense, in minor (Am Am F E), 132 bpm
+mm_prog = [(57, [69, 72, 76]), (57, [69, 72, 76]), (53, [65, 69, 72]), (52, [64, 68, 71])] * 2
+mm_lead = [[81, 0, 79, 76], [77, 76, 0, 72], [77, 0, 76, 72], [71, 0, 68, 0]]
+save("music_mm", game_loop(132, mm_prog, mm_lead), 0.5)
+# Versus: happy and fast, in major (C G Am F), 150 bpm
+vs_prog = [(48, [64, 67, 72]), (55, [67, 71, 74]), (57, [69, 72, 76]), (53, [65, 69, 72])] * 2
+vs_lead = [[76, 79, 84, 79], [83, 0, 79, 74], [81, 84, 81, 76], [77, 81, 84, 0]]
+save("music_versus", game_loop(150, vs_prog, vs_lead), 0.5)
+
 print(sorted(os.listdir(out)), round(L / sr, 2), "s")

@@ -20,6 +20,7 @@ clear_after = 4.0               # [s] the Calculator result is erased after this
 stroke_thickness = 12           # strokes are drawn white with this thickness on the canvas
 hold_time = 0.5                 # [s] the pinch must be held this time over a button to press it
 press_cooldown = 1.0            # [s] after a press, no other press (the pinch can flicker for a frame)
+min_ink = 100                   # [px] a box with fewer white pixels is empty: Submit is ignored
 stroke_delay = 4                # segments kept on hold: if the hand closes, they are thrown away (no tails)
 test_folder = "../output/air_tests"   # every box read is saved here (crop + log) to tune digits.py
 log_name = "log_" + time.strftime("%Y%m%d_%H%M%S") + ".csv"   # one log per run (no git conflicts between us)
@@ -184,7 +185,8 @@ while True:
         screen = ui.new_frame(display, 0.8)
         n_before, fails_before, locked_before = len(decoder["entered"]), decoder["fails"], decoder["locked_until"]
         cards = security.detect_cards(frame, templates)
-        decoder = security.update_decoder(decoder, cards[0][0] if cards else None)
+        known = [symbol for symbol, corners in cards if symbol is not None]   # e.g. the iPad border is a quadrilateral with no symbol
+        decoder = security.update_decoder(decoder, known[0] if known else None)
         ui.draw_locked_screen(screen, decoder, mirror_corners(cards), len(security.password), now)
 
         # Sounds and flashes of the security block
@@ -296,10 +298,13 @@ while True:
                 problem_text, solution = new_problem(level)
                 history, hits, misses, feedback = [], 0, 0, ""
                 end_time = now + mental_math_time
+                last_tick = None
+                sounds.play("start")
             elif pressed == "versus":
                 state = "VERSUS"
                 problem_text, solution = new_problem("easy")
                 points, feedback = [0, 0], ""
+                sounds.play("start")
             elif pressed == "lock":
                 state = "LOCKED"
                 decoder = security.new_decoder_state()
@@ -328,7 +333,10 @@ while True:
 
         elif state == "MENTAL_MATH":
             rect = ui.mental_math_boxes["answer"]
-            if pressed == "submit":
+            if pressed == "submit" and np.count_nonzero(crop_box(canvas, rect)) < min_ink:
+                feedback = "Write your answer first"          # empty box: it does not count as a miss
+                sounds.play("empty")
+            elif pressed == "submit":
                 answer = predict_number(crop_box(canvas, rect))
                 save_test("mental_math", {"answer": crop_box(canvas, rect)}, answer, solution)
                 correct = answer == str(solution)
@@ -349,6 +357,10 @@ while True:
                 problem_text, solution = last["problem"], last["solution"]
                 feedback = "Write it again"
                 clear_box(canvas, rect)
+            seconds_left = int(end_time - now)
+            if seconds_left < 10 and seconds_left != last_tick:      # tick in the last 10 seconds
+                sounds.play("tick")
+                last_tick = seconds_left
             if now > end_time:
                 state = "RESULTS"
                 results_title = f"Mental Math ({level}) - results"
@@ -369,6 +381,10 @@ while True:
                 if pressed != button:
                     continue
                 rect = ui.versus_boxes[box_name]
+                if np.count_nonzero(crop_box(canvas, rect)) < min_ink:
+                    feedback = f"Player {player + 1}: write your answer first"
+                    sounds.play("empty")
+                    continue
                 answer = predict_number(crop_box(canvas, rect))
                 save_test("versus", {box_name: crop_box(canvas, rect)}, answer, solution)
                 if answer == str(solution):
@@ -376,7 +392,7 @@ while True:
                     feedback = f"Point for Player {player + 1}!"
                     problem_text, solution = new_problem("easy")
                     canvas[:] = 0
-                    sounds.play("point")
+                    sounds.play("point" if player == 0 else "point2")
                     ui.flash(ui.player1 if player == 0 else ui.player2)
                 else:
                     feedback = f"Player {player + 1}: wrong ({answer})"
@@ -390,6 +406,14 @@ while True:
                 results_lines = [f"Player {winner} wins!", f"P1 {points[0]} - {points[1]} P2"]
                 canvas[:] = 0
                 sounds.play("record")
+
+        # Background music of each mode (it only changes when the mode changes)
+        if state == "MENTAL_MATH":
+            sounds.play_music("music_mm")
+        elif state == "VERSUS":
+            sounds.play_music("music_versus")
+        else:
+            sounds.play_music("music")
 
         # 7. Draw the current screen
         screen = ui.new_frame(display)

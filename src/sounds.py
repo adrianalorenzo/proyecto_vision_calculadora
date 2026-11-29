@@ -7,13 +7,15 @@ import os
 # ---------------------------------------------------------------
 
 sounds_folder = "../assets/sounds"
-effect_names = ["click", "card_ok", "error", "locked", "unlock", "correct", "point", "game_over", "record", "reset"]
+effect_names = ["click", "card_ok", "error", "locked", "unlock", "correct", "point", "game_over", "record", "reset",
+               "start", "tick", "point2", "empty"]
 effects_volume = 0.6
 music_volume = 0.25
 
 effects = {}
 enabled = False
-music_on = False
+music_on = False         # the music can be turned off with the m key
+current_music = None     # music.wav (menu), music_mm.wav (Mental Math) or music_versus.wav (Versus)
 
 try:
     os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
@@ -32,26 +34,35 @@ def play(name: str):
         effects[name].play()
 
 
-def start_music():
-    # Background loop (it does not restart if it is already playing)
-    global music_on
-    if not enabled or music_on:
+def play_music(name: str):
+    # Changes the background loop (nothing happens if it is already playing this one)
+    global current_music
+    if not enabled or name == current_music:
         return
-    pygame.mixer.music.load(os.path.join(sounds_folder, "music.wav"))
+    current_music = name
+    pygame.mixer.music.load(os.path.join(sounds_folder, f"{name}.wav"))
     pygame.mixer.music.set_volume(music_volume)
     pygame.mixer.music.play(-1)
+    if not music_on:
+        pygame.mixer.music.pause()
+
+
+def start_music():
+    # Called when the system is unlocked: menu music on
+    global music_on
     music_on = True
+    play_music("music")
 
 
 def toggle_music():
     global music_on
     if not enabled:
         return
-    if music_on:
-        pygame.mixer.music.pause()
-    elif pygame.mixer.music.get_pos() >= 0:
-        pygame.mixer.music.unpause()
-    else:
+    if current_music is None:
         start_music()
         return
     music_on = not music_on
+    if music_on:
+        pygame.mixer.music.unpause()
+    else:
+        pygame.mixer.music.pause()
