@@ -5,9 +5,9 @@ main.py calls two functions with a crop of one box (white strokes = 255 on a bla
     predict_number(crop) -> the number written, as text, e.g. "12"
     predict_symbol(crop) -> the operator written: "+", "-", "x" or "/"
 
-Digits are recognised with the SVM trained in digits.ipynb (MNIST).
+Digits are recognised with the SVM trained in digits.ipynb (MNIST + our own strokes).
 Operators are NOT in MNIST, so they are recognised with simple rules about the shape of the strokes.
-If something cannot be read, the functions return "?".
+If a box is empty (or the model could not be loaded), the functions return "?".
 """
 import os
 import cv2
@@ -15,9 +15,9 @@ import numpy as np
 
 
 # ---------------- Parameters ----------------
-model_path = "../data/models/svm_digits.xml"   
+model_path = "../data/models/svm_digits.xml"
 
-# Starting values, chosen from the stroke thickness of main.py (12 px). Confirm them with the camera.
+# Values chosen from the stroke thickness of main.py (12 px) and adjusted with the air tests (output/air_tests).
 
 # Pieces with fewer white pixels are noise (bits of strokes from the next box that get into the crop).
 # It must be well below the size of the dots of the ÷ (a circle of 12 px diameter ≈ 113 pixels).

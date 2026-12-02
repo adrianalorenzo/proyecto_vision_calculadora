@@ -12,7 +12,7 @@ import ui
 # ---------------------------------------------------------------
 
 output_dir = "../data/strokes"
-samples_per_digit = 7           # per person (about 20 per digit between the three)
+samples_per_digit = 7           # per person (22 per digit between the three: Sofia recorded 8)
 stroke_thickness = 12           # same thickness as main.py
 min_pixels = 250                # an almost empty box is not saved
 
@@ -119,7 +119,7 @@ if __name__ == "__main__":
 
     window = "Capture strokes"
     cv2.namedWindow(window)
-    cv2.setMouseCallback(window, on_mouse)   # with the tracker, the pen position and gesture go here instead
+    cv2.setMouseCallback(window, on_mouse)
 
     while index < len(sequence):
         digit = sequence[index]
