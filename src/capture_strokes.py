@@ -59,7 +59,11 @@ def make_sequence(per_digit: int) -> list:
     Returns:
         List of digits, e.g. [0, 1, ..., 9, 0, 1, ..., 9] for per_digit = 2.
     """
-    return [digit for _ in range(per_digit) for digit in range(10)]
+    sequence = []
+    for _ in range(per_digit):      # number of rounds
+        for digit in range(10):     # digits from 0 to 9
+            sequence.append(digit)     # add the digit to the list
+    return sequence
 
 
 def next_path(digit: int, name: str) -> str:
@@ -109,8 +113,12 @@ def draw_screen(canvas: np.ndarray, digit: int, done: int, total: int, message: 
 if __name__ == "__main__":
     # Name without accents or spaces ("Sofía Sánchez" -> "sofia_sanchez"): on Windows, cv2.imwrite
     # breaks file names with accents, and then next_path would not find them and would overwrite them
-    name = input("Your name: ").strip().lower().replace(" ", "_")
-    name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode() or "anon"
+    name = ""
+    while not name:     # ask again while the name is empty
+        name = input("Your name: ").strip().lower().replace(" ", "_")
+        # remove accents
+        name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    
     sequence = make_sequence(samples_per_digit)
 
     canvas = np.zeros((canvas_height, canvas_width), dtype=np.uint8)   # strokes: white (255) on black (0)
